@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>세아씨엠 품질 점검결과 시스템</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons (현대적인 아이콘 팩) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+        }
+        /* 스크롤바 커스텀 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 헤더 영역 -->
+    <header class="bg-slate-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-500 p-2 rounded-lg text-slate-900 shadow-md shadow-emerald-500/20">
+                    <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">세아씨엠 품질 점검결과</h1>
+                    <p class="text-xs text-slate-400">품질 점검 결과 등록 및 실시간 현황 조회 시스템</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-sm text-slate-300 bg-slate-800/80 px-4 py-2 rounded-full border border-slate-700/50">
+                <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="connection-status">서버 연결 중...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <!-- 1. 대시보드 통계 카드 섹션 -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <!-- 총 점검 건수 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">총 점검 건수</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1" id="stat-total">0건</h3>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl text-slate-600">
+                    <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+                </div>
+            </div>
+            <!-- 합격 건수 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">합격 건수</p>
+                    <h3 class="text-2xl font-bold text-emerald-600 mt-1" id="stat-pass">0건</h3>
+                </div>
+                <div class="p-3 bg-emerald-50 rounded-xl text-emerald-600">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+            </div>
+            <!-- 불합격 건수 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">불합격 건수</p>
+                    <h3 class="text-2xl font-bold text-rose-600 mt-1" id="stat-fail">0건</h3>
+                </div>
+                <div class="p-3 bg-rose-50 rounded-xl text-rose-600">
+                    <i data-lucide="x-circle" class="w-6 h-6"></i>
+                </div>
+            </div>
+            <!-- 최종 합격률 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">종합 합격률</p>
+                    <h3 class="text-2xl font-bold text-blue-600 mt-1" id="stat-rate">0.0%</h3>
+                </div>
+                <div class="p-3 bg-blue-50 rounded-xl text-blue-600">
+                    <i data-lucide="percent" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 메인 콘텐츠 영역 (2단 그리드 구성) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- 2. 결과 등록 입력 폼 (왼쪽 단) -->
+            <section class="lg:col-span-1">
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm sticky top-6">
+                    <div class="flex items-center gap-2 pb-4 mb-6 border-b border-slate-100">
+                        <i data-lucide="edit-3" class="w-5 h-5 text-emerald-500"></i>
+                        <h2 class="text-lg font-bold text-slate-900">점검 결과 등록</h2>
+                    </div>
+                    
+                    <form id="inspection-form" class="space-y-5" onsubmit="handleFormSubmit(event)">
+                        <!-- 날짜 -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="ins-date">점검 날짜 <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
+                                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                                </span>
+                                <input type="date" id="ins-date" required
+                                       class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-sm bg-slate-50/50 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- 품명 -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="ins-product">품명 <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
+                                    <i data-lucide="package" class="w-4 h-4"></i>
+                                </span>
+                                <input type="text" id="ins-product" placeholder="예: 컬러강판 A-1, 도금강선" required
+                                       class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-sm bg-slate-50/50 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- 검사자 -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="ins-inspector">검사자 <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
+                                    <i data-lucide="user" class="w-4 h-4"></i>
+                                </span>
+                                <input type="text" id="ins-inspector" placeholder="검사자 성명 입력" required
+                                       class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-sm bg-slate-50/50 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- 판정 (커스텀 라디오 카드 디자인) -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">판정 결과 <span class="text-rose-500">*</span></label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <!-- 합격 -->
+                                <label class="relative flex items-center justify-center p-3 rounded-xl border border-slate-200 cursor-pointer transition-all hover:bg-slate-50" id="label-pass">
+                                    <input type="radio" name="ins-judgment" value="합격" checked onchange="toggleDefectField(this.value)" class="sr-only">
+                                    <div class="text-center">
+                                        <i data-lucide="check-circle-2" class="w-5 h-5 mx-auto text-emerald-500 mb-1"></i>
+                                        <span class="text-xs font-semibold text-slate-700">합격</span>
+                                    </div>
+                                </label>
+                                <!-- 불합격 -->
+                                <label class="relative flex items-center justify-center p-3 rounded-xl border border-slate-200 cursor-pointer transition-all hover:bg-slate-50" id="label-fail">
+                                    <input type="radio" name="ins-judgment" value="불합격" onchange="toggleDefectField(this.value)" class="sr-only">
+                                    <div class="text-center">
+                                        <i data-lucide="x-circle" class="w-5 h-5 mx-auto text-rose-500 mb-1"></i>
+                                        <span class="text-xs font-semibold text-slate-700">불합격</span>
+                                    </div>
+                                </label>
+                                <!-- 보류 -->
+                                <label class="relative flex items-center justify-center p-3 rounded-xl border border-slate-200 cursor-pointer transition-all hover:bg-slate-50" id="label-pending">
+                                    <input type="radio" name="ins-judgment" value="보류" onchange="toggleDefectField(this.value)" class="sr-only">
+                                    <div class="text-center">
+                                        <i data-lucide="help-circle" class="w-5 h-5 mx-auto text-amber-500 mb-1"></i>
+                                        <span class="text-xs font-semibold text-slate-700">보류</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 비고 / 불량사유 (조건부 활성화) -->
+                        <div id="defect-reason-container" class="transition-all duration-300">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5" for="ins-notes" id="notes-label">비고</label>
+                            <div class="relative">
+                                <span class="absolute top-3 left-3 text-slate-400 pointer-events-none">
+                                    <i data-lucide="alert-triangle" id="notes-icon" class="w-4 h-4"></i>
+                                </span>
+                                <textarea id="ins-notes" rows="2" placeholder="기타 점검 사항이나 특이사항을 적어주세요."
+                                          class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-sm bg-slate-50/50 transition-all"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- 제출 버튼 -->
+                        <button type="submit"
+                                class="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-3 px-4 rounded-xl shadow-lg shadow-slate-900/10 hover:shadow-xl transition-all duration-150 flex items-center justify-center gap-2 mt-4 text-sm">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>점검 결과 등록</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 3. 결과 조회 및 목록 (오른쪽 단) -->
+            <section class="lg:col-span-2 flex flex-col gap-6">
+                <!-- 필터링 제어 영역 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="sliders-horizontal" class="w-5 h-5 text-slate-500"></i>
+                            <h2 class="text-base font-bold text-slate-900">조회 필터 설정</h2>
+                        </div>
+                        <button onclick="resetFilters()" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-1">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 필터 초기화
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- 품명/검사자 검색 -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1" for="filter-search">키워드 검색</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                    <i data-lucide="search" class="w-4 h-4"></i>
+                                </span>
+                                <input type="text" id="filter-search" oninput="applyFilters()" placeholder="품명 또는 검사자 입력"
+                                       class="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-slate-50/50 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- 기간 필터 -->
+                        <div class="md:col-span-1">
+                            <label class="block text-xs font-semibold text-slate-500 mb-1">점검 기간</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="date" id="filter-start" onchange="applyFilters()"
+                                       class="w-full px-2 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-slate-50/50 transition-all">
+                                <span class="text-slate-400 text-xs">~</span>
+                                <input type="date" id="filter-end" onchange="applyFilters()"
+                                       class="w-full px-2 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-slate-50/50 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- 판정 필터 -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1" for="filter-judgment">판정 결과</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                    <i data-lucide="filter" class="w-4 h-4"></i>
+                                </span>
+                                <select id="filter-judgment" onchange="applyFilters()"
+                                        class="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-slate-50/50 transition-all appearance-none cursor-pointer">
+                                    <option value="전체">전체 판정 보기</option>
+                                    <option value="합격">합격만 보기</option>
+                                    <option value="불합격">불합격만 보기</option>
+                                    <option value="보류">보류만 보기</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 누적 데이터 테이블 카드 -->
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col flex-grow">
+                    <!-- 테이블 상단 타이틀 및 액션 -->
+                    <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="database" class="w-5 h-5 text-slate-500"></i>
+                            <h2 class="text-base font-bold text-slate-900">누적 점검 내역 <span class="text-xs text-slate-500 font-normal ml-1" id="filter-count"></span></h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportToCSV()" class="text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm transition-all">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV 다운로드
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 테이블 뷰 -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[640px]">
+                            <thead>
+                                <tr class="border-b border-slate-100 text-slate-500 text-xs font-bold bg-slate-50/30 uppercase tracking-wider">
+                                    <th class="px-6 py-4 w-28">점검 날짜</th>
+                                    <th class="px-6 py-4">품명</th>
+                                    <th class="px-6 py-4 w-24 text-center">판정</th>
+                                    <th class="px-6 py-4 w-24">검사자</th>
+                                    <th class="px-6 py-4 max-w-[200px]">비고 / 특이사항</th>
+                                    <th class="px-6 py-4 w-20 text-center">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inspection-tbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Firestore와 동기화되어 JS로 동적 렌더링 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 데이터 없음 안내 표시 -->
+                    <div id="no-data-view" class="hidden flex-col items-center justify-center py-16 px-4 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-50 text-slate-300 flex items-center justify-center mb-3">
+                            <i data-lucide="folder-open" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-sm font-semibold text-slate-700">검색 또는 누적된 데이터가 없습니다</h4>
+                        <p class="text-xs text-slate-400 mt-1">왼쪽의 등록 폼을 이용해 점검 결과를 추가해 주세요.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 푸터 영역 -->
+    <footer class="bg-slate-900 border-t border-slate-800 text-slate-500 py-6 mt-12 text-center text-xs">
+        <p>&copy; 2026 세아씨엠(SeAH CM) - 품질 점검 결과 관리 대시보드. All rights reserved.</p>
+    </footer>
+
+    <!-- 커스텀 토스트 알림창 -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2"></div>
+
+    <!-- 스크립트 영역 (Firebase v11 SDK 및 비즈니스 로직) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 1. Firebase 설정 정의 (사용자 제공 Config)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDSVSJ2_Z4YHseUDbyGPKmzOsMv1Keel3c",
+            authDomain: "seahquality-2a440.firebaseapp.com",
+            projectId: "seahquality-2a440",
+            storageBucket: "seahquality-2a440.firebasestorage.app",
+            messagingSenderId: "802136840372",
+            appId: "1:802136840372:web:1cdd6be2dcd12973e39fe1"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // 환경 변수 기반 App ID 확인 (지정 경로 룰 준수 목적)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'seahquality-2a440';
+        
+        // 메모리 인스턴스 배열
+        let inspectionRecords = [];
+        let unsubscribeStore = null;
+
+        // 2. 화면 로드 시 초기 구성 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            // 오늘 날짜 기본 지정
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('ins-date');
+            if (dateInput) dateInput.value = today;
+
+            // 라디오버튼 디자인 동기화
+            updateRadioStyle();
+            
+            // Lucide 아이콘 적용
+            lucide.createIcons();
+
+            // Firebase 익명 인증 및 동기화 시작
+            initializeFirebaseConnection();
+        });
+
+        async function initializeFirebaseConnection() {
+            const statusText = document.getElementById('connection-status');
+            const statusDot = document.getElementById('connection-dot');
+
+            try {
+                // Auth Before Queries Rule 적용
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Firebase Auth Error:", error);
+                showToast("데이터베이스 인증에 실패했습니다.", "error");
+                statusText.innerText = "연결 실패 (로컬 모드)";
+                statusDot.className = "w-2 h-2 rounded-full bg-rose-500 animate-pulse";
+                return;
+            }
+
+            // 인증 상태 변화 감지 및 데이터 리스너 부착
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    statusText.innerText = "클라우드 DB 연결 완료";
+                    statusDot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+                    
+                    // 기존 리스너 해제 후 실시간 데이터 리스너 등록
+                    if (unsubscribeStore) unsubscribeStore();
+                    subscribeToFirestore();
+                } else {
+                    statusText.innerText = "인증 대기 중...";
+                    statusDot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+                }
+            });
+        }
+
+        function subscribeToFirestore() {
+            if (!auth.currentUser) return;
+
+            // RULE 1: Strict Paths 적용 (/artifacts/{appId}/public/data/{collectionName})
+            const inspectionsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'inspections');
+
+            // RULE 2: No Complex Queries 적용 (단순 로드 후 자바스크립트 메모리에서 처리)
+            unsubscribeStore = onSnapshot(inspectionsColRef, (snapshot) => {
+                const fetchedRecords = [];
+                snapshot.forEach((doc) => {
+                    fetchedRecords.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+
+                // 점검 날짜 역순 및 등록 역순(정밀 필터링 전 가공)
+                fetchedRecords.sort((a, b) => {
+                    const dateCompare = b.date.localeCompare(a.date);
+                    if (dateCompare !== 0) return dateCompare;
+                    return (b.createdAt || 0) - (a.createdAt || 0);
+                });
+
+                inspectionRecords = fetchedRecords;
+                renderRecords();
+            }, (error) => {
+                console.error("Firestore sync fail:", error);
+                showToast("데이터 실시간 동기화 오류", "error");
+            });
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            if (!auth.currentUser) {
+                showToast("인증 세션이 만료되었습니다. 다시 시도해 주세요.", "error");
+                return;
+            }
+
+            const date = document.getElementById('ins-date').value;
+            const product = document.getElementById('ins-product').value.trim();
+            const inspector = document.getElementById('ins-inspector').value.trim();
+            const judgment = document.querySelector('input[name="ins-judgment"]:checked').value;
+            const notes = document.getElementById('ins-notes').value.trim();
+
+            const docId = crypto.randomUUID();
+            const newRecord = {
+                date: date,
+                product: product,
+                judgment: judgment,
+                inspector: inspector,
+                notes: notes || '-',
+                createdAt: Date.now()
+            };
+
+            try {
+                // RULE 1 경로 지정 생성
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'inspections', docId);
+                await setDoc(docRef, newRecord);
+
+                // UI 클리어
+                document.getElementById('ins-product').value = '';
+                document.getElementById('ins-inspector').value = '';
+                document.getElementById('ins-notes').value = '';
+                document.querySelector('input[name="ins-judgment"][value="합격"]').checked = true;
+                
+                toggleDefectField('합격');
+                updateRadioStyle();
+
+                showToast("클라우드 DB에 결과가 성공적으로 등록되었습니다.", "success");
+            } catch (error) {
+                console.error("Firestore write fail:", error);
+                showToast("데이터베이스 저장에 실패했습니다.", "error");
+            }
+        }
+
+        async function deleteRecord(id) {
+            if (!auth.currentUser) {
+                showToast("기록 삭제 권한이 없습니다.", "error");
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'inspections', id);
+                await deleteDoc(docRef);
+                showToast("품질 점검 기록이 삭제되었습니다.", "success");
+            } catch (error) {
+                console.error("Firestore delete fail:", error);
+                showToast("데이터 제거 중 오류가 발생했습니다.", "error");
+            }
+        }
+
+        function renderRecords() {
+            const searchQuery = document.getElementById('filter-search').value.toLowerCase().trim();
+            const startDate = document.getElementById('filter-start').value;
+            const endDate = document.getElementById('filter-end').value;
+            const judgmentFilter = document.getElementById('filter-judgment').value;
+
+            // 원본 통계 산출 (전체 DB 기준 계산)
+            const totalCount = inspectionRecords.length;
+            const passCount = inspectionRecords.filter(r => r.judgment === '합격').length;
+            const failCount = inspectionRecords.filter(r => r.judgment === '불합격').length;
+            const passRate = totalCount > 0 ? ((passCount / totalCount) * 100).toFixed(1) : '0.0';
+
+            // 통계 위젯 업데이트
+            document.getElementById('stat-total').innerText = `${totalCount}건`;
+            document.getElementById('stat-pass').innerText = `${passCount}건`;
+            document.getElementById('stat-fail').innerText = `${failCount}건`;
+            document.getElementById('stat-rate').innerText = `${passRate}%`;
+
+            // 실시간 메모리 필터링 기법 구현
+            const filteredRecords = inspectionRecords.filter(record => {
+                const matchesSearch = record.product.toLowerCase().includes(searchQuery) || 
+                                      record.inspector.toLowerCase().includes(searchQuery);
+
+                let matchesDate = true;
+                if (startDate) matchesDate = matchesDate && (record.date >= startDate);
+                if (endDate) matchesDate = matchesDate && (record.date <= endDate);
+
+                const matchesJudgment = (judgmentFilter === '전체') || (record.judgment === judgmentFilter);
+
+                return matchesSearch && matchesDate && matchesJudgment;
+            });
+
+            // 필터 문구 적용
+            const filterCountEl = document.getElementById('filter-count');
+            if (filteredRecords.length === totalCount) {
+                filterCountEl.innerText = `(전체 ${totalCount}건)`;
+            } else {
+                filterCountEl.innerText = `(필터 검색 결과 ${filteredRecords.length} / 전체 ${totalCount}건)`;
+            }
+
+            // 테이블 렌더링
+            const tbody = document.getElementById('inspection-tbody');
+            const noDataView = document.getElementById('no-data-view');
+            tbody.innerHTML = '';
+
+            if (filteredRecords.length === 0) {
+                noDataView.classList.remove('hidden');
+                noDataView.classList.add('flex');
+            } else {
+                noDataView.classList.add('hidden');
+                noDataView.classList.remove('flex');
+
+                filteredRecords.forEach(record => {
+                    let badgeHTML = '';
+                    if (record.judgment === '합격') {
+                        badgeHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>합격
+                                     </span>`;
+                    } else if (record.judgment === '불합격') {
+                        badgeHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>불합격
+                                     </span>`;
+                    } else {
+                        badgeHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>보류
+                                     </span>`;
+                    }
+
+                    const rowHTML = `
+                        <tr class="hover:bg-slate-50/80 transition-colors group">
+                            <td class="px-6 py-4 font-medium text-slate-600 whitespace-nowrap">${record.date}</td>
+                            <td class="px-6 py-4 font-semibold text-slate-800 whitespace-nowrap">${record.product}</td>
+                            <td class="px-6 py-4 text-center">${badgeHTML}</td>
+                            <td class="px-6 py-4 text-slate-600 font-medium whitespace-nowrap">${record.inspector}</td>
+                            <td class="px-6 py-4 text-slate-500 max-w-[200px] truncate" title="${record.notes}">${record.notes}</td>
+                            <td class="px-6 py-4 text-center">
+                                <button onclick="deleteRecord('${record.id}')" 
+                                        class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-all"
+                                        title="기록 제거">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.insertAdjacentHTML('beforeend', rowHTML);
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        // 4. 판정 카드 선택 시 동적 스타일 업데이트 기능
+        function updateRadioStyle() {
+            const radios = document.getElementsByName('ins-judgment');
+            radios.forEach(radio => {
+                const label = radio.closest('label');
+                const val = radio.value;
+                
+                if (radio.checked) {
+                    if (val === '합격') {
+                        label.className = 'relative flex items-center justify-center p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/50 shadow-sm cursor-pointer transition-all';
+                    } else if (val === '불합격') {
+                        label.className = 'relative flex items-center justify-center p-3 rounded-xl border-2 border-rose-500 bg-rose-50/50 shadow-sm cursor-pointer transition-all';
+                    } else {
+                        label.className = 'relative flex items-center justify-center p-3 rounded-xl border-2 border-amber-500 bg-amber-50/50 shadow-sm cursor-pointer transition-all';
+                    }
+                } else {
+                    label.className = 'relative flex items-center justify-center p-3 rounded-xl border border-slate-200 cursor-pointer transition-all hover:bg-slate-50';
+                }
+            });
+        }
+
+        // 라디오 카드 클릭 연동 리스너 추가
+        document.querySelectorAll('input[name="ins-judgment"]').forEach(radio => {
+            radio.addEventListener('change', updateRadioStyle);
+        });
+
+        // 5. 불합격 판단 시 비고 영역 가이드라인 변경
+        function toggleDefectField(value) {
+            const container = document.getElementById('defect-reason-container');
+            const notesInput = document.getElementById('ins-notes');
+            const notesLabel = document.getElementById('notes-label');
+            const notesIcon = document.getElementById('notes-icon');
+
+            if (value === '불합격') {
+                notesLabel.innerHTML = '불량 사유 사유 기술 <span class="text-rose-500">*</span>';
+                notesInput.placeholder = "불합격 판정인 경우, 세부 사유를 반드시 입력해주세요.";
+                notesInput.setAttribute('required', 'true');
+                notesInput.focus();
+                
+                notesIcon.className = "w-4 h-4 text-rose-500";
+                notesInput.classList.add('border-rose-300', 'focus:ring-rose-500/20', 'focus:border-rose-500');
+                notesInput.classList.remove('focus:ring-emerald-500/20', 'focus:border-emerald-500');
+            } else {
+                notesLabel.innerText = '비고';
+                notesInput.placeholder = "기타 점검 사항이나 특이사항을 적어주세요.";
+                notesInput.removeAttribute('required');
+                
+                notesIcon.className = "w-4 h-4 text-slate-400";
+                notesInput.classList.remove('border-rose-300', 'focus:ring-rose-500/20', 'focus:border-rose-500');
+                notesInput.classList.add('focus:ring-emerald-500/20', 'focus:border-emerald-500');
+            }
+        }
+
+        // 6. 필터 및 다운로드 제어 기능들
+        function applyFilters() {
+            renderRecords();
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-start').value = '';
+            document.getElementById('filter-end').value = '';
+            document.getElementById('filter-judgment').value = '전체';
+            
+            renderRecords();
+            showToast('조회 필터가 기본값으로 초기화되었습니다.', 'info');
+        }
+
+        function exportToCSV() {
+            if (inspectionRecords.length === 0) {
+                showToast('내보낼 데이터가 존재하지 않습니다.', 'error');
+                return;
+            }
+
+            let csvContent = "\uFEFF"; // BOM 주입
+            csvContent += "점검 날짜,품명,판정 결과,검사자,비고 및 특이사항\r\n";
+
+            inspectionRecords.forEach(record => {
+                const row = [
+                    `"${record.date}"`,
+                    `"${record.product.replace(/"/g, '""')}"`,
+                    `"${record.judgment}"`,
+                    `"${record.inspector.replace(/"/g, '""')}"`,
+                    `"${record.notes.replace(/"/g, '""')}"`
+                ].join(",");
+                csvContent += row + "\r\n";
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            
+            const dateStr = new Date().toISOString().split('T')[0];
+            link.setAttribute("href", url);
+            link.setAttribute("download", `세아씨엠_품질점검결과_내역_${dateStr}.csv`);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('품질 내역 CSV 파일 다운로드가 시작되었습니다.', 'success');
+        }
+
+        // 7. 커스텀 토스트 알림 제어
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            
+            const toast = document.createElement('div');
+            let bgClass = 'bg-slate-900 border-slate-800 text-white';
+            let iconHTML = '<i data-lucide="info" class="w-4 h-4 text-sky-400"></i>';
+            
+            if (type === 'success') {
+                bgClass = 'bg-white border-emerald-200 text-slate-800';
+                iconHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>';
+            } else if (type === 'error') {
+                bgClass = 'bg-white border-rose-200 text-slate-800';
+                iconHTML = '<i data-lucide="alert-circle" class="w-4 h-4 text-rose-500"></i>';
+            }
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg ${bgClass} transform translate-y-2 opacity-0 transition-all duration-300 text-xs sm:text-sm`;
+            toast.innerHTML = `
+                ${iconHTML}
+                <span class="font-medium">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // 모듈 범위 내부의 메서드를 외부 HTML 요소가 호출할 수 있도록 전역 바인딩 처리
+        window.handleFormSubmit = handleFormSubmit;
+        window.deleteRecord = deleteRecord;
+        window.applyFilters = applyFilters;
+        window.resetFilters = resetFilters;
+        window.exportToCSV = exportToCSV;
+        window.toggleDefectField = toggleDefectField;
+        window.updateRadioStyle = updateRadioStyle;
+    </script>
+</body>
+</html>
